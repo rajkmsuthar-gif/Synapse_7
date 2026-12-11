@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: repolens-api
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -B -m uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    disk:
+      name: repolens-history
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: REPOPULSE_HISTORY_DB
+        value: /data/history.sqlite3
+      - key: REPOPULSE_ALLOWED_HOSTS
+        sync: false
+      - key: REPOPULSE_ORIGINS
+        sync: false
+      - key: REPOLENS_API_URL
+        sync: false
+      - key: REPOLENS_UI_URL
+        sync: false
+      - key: REPOLENS_OAUTH_SESSION_SECRET
+        generateValue: true
+
+  - type: web
+    name: repolens
+    runtime: node
+    plan: starter
+    buildCommand: cd frontend && npm ci && node node_modules/next/dist/bin/next build
+    startCommand: cd frontend && node node_modules/next/dist/bin/next start --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: REPOPULSE_BACKEND_URL
+        sync: false

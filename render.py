@@ -79,7 +79,7 @@ def env_rows(env, full):
         lines.extend(group("On disk only", env.on_disk_only, display, full))
     else:
         lines.append(f"  {env.revision.note}")
-        lines.extend(group(".env on disk", env.on_disk_only, display, full))
+        lines.extend(group(".env on disk (Git status unknown)", env.unverified, display, full))
     return lines
 
 

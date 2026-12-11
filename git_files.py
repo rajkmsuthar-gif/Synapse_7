@@ -16,7 +16,23 @@ class Revision:
 
 
 def env_name(path):
-    return path.name.casefold() == ".env"
+    name = path.name.casefold()
+
+    if name == ".env":
+        return True
+
+    if not name.startswith(".env."):
+        return False
+
+    return not is_env_template(path)
+
+
+def is_env_template(path):
+    name = path.name.casefold()
+
+    return name.startswith(".env.") and name.endswith(
+        (".example", ".sample", ".template", ".dist")
+    )
 
 
 def filenames(raw):

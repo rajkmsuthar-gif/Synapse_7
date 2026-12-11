@@ -6,6 +6,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 from checks import review
+from intelligence import analyze
 from inventory import collect
 from render import report_text
 
@@ -52,6 +53,21 @@ def main(argv=None):
     results = review(inventory)
     try:
         print(report_text(results, full=args.full))
+        intelligence = analyze(results)
+
+        print("\nPrioritized Review")
+        print("-" * 40)
+
+        for issue in intelligence["findings"]:
+            print(f"[{issue['severity'].upper()}] {issue['title']}")
+
+            for evidence in (issue["evidence"] if args.full else issue["evidence"][:10]):
+                print(f"  Evidence: {evidence}")
+
+            print(f"  Action: {issue['recommendation']}")
+
+        print("\nRecommended next action:")
+        print(intelligence["next_action"])
     except BrokenPipeError:
         return 1
     # TODO: maybe add a switch for use in a script.

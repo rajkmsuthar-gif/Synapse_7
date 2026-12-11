@@ -54,7 +54,7 @@ class FolderTests(unittest.TestCase):
     def test_env_in_archive(self):
         self.put("local/.env", b"REPORT_PORT=8184")
         findings = self.results()
-        self.assertEqual(findings.env_checks.on_disk_only, [Path("local/.env")])
+        self.assertEqual(findings.env_checks.unverified, [Path("local/.env")])
         self.assertNotIn("REPORT_PORT", report_text(findings))
 
     def test_git_head_is_used_when_available(self):

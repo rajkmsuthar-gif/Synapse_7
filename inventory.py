@@ -1,5 +1,6 @@
 import os
 import stat
+from itertools import islice
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,6 +34,8 @@ class Inventory:
     skipped_links: list[Path] = field(default_factory=list)
     skipped_special: list[Path] = field(default_factory=list)
     folders_read: int = 0
+    entry_limit_reached: bool = False
+    source_truncated: bool = False
     problems: list[ScanProblem] = field(default_factory=list)
 
     @property
@@ -53,9 +56,9 @@ def describe(exc):
     return exc.strerror or type(exc).__name__
 
 
-def read_folder(folder):
+def read_folder(folder, remaining=None):
     with os.scandir(folder) as items:
-        return sorted(items, key=lambda item: (item.name.casefold(), item.name))
+        return sorted(items if remaining is None else islice(items, remaining + 1), key=lambda item: (item.name.casefold(), item.name))
 
 
 def normal_folder(path):
@@ -93,13 +96,14 @@ def add_entry(result, entry, queue):
         result.skipped_links.append(relative)
 
 
-def collect(root):
+def collect(root, *, max_entries=None):
+    remaining = max_entries
     inventory = Inventory(root)
     pending = [root]
     while pending:
         folder = pending.pop()
         try:
-            entries = read_folder(folder)
+            entries = read_folder(folder, remaining)
         except OSError as exc:
             if folder == root:
                 raise
@@ -109,10 +113,16 @@ def collect(root):
             continue
 
         inventory.folders_read += 1
-        # print(folder, [item.name for item in entries])
+        if remaining is not None:
+            if len(entries) > remaining:
+                inventory.entry_limit_reached = True
+                entries = entries[:remaining]
+            remaining -= len(entries)
         next_folders = []
         for entry in entries:
             add_entry(inventory, entry, next_folders)
+        if inventory.entry_limit_reached:
+            break
         pending.extend(reversed(next_folders))
 
     inventory.entries.sort(key=lambda item: path_order(item.relative))
